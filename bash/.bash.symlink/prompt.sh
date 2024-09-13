@@ -45,7 +45,7 @@ setup_prompt() {
 
   __venv() {
     if [[ -n "$VIRTUAL_ENV" ]]; then
-      printf " ${FG_GREEN}venv${RESET}"
+      printf " ${FG_GREEN}$(basename $VIRTUAL_ENV)${RESET}"
     else
       return
     fi
