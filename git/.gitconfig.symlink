@@ -1,6 +1,6 @@
 [user]
 	name = Zac Stewart
-	email = git@zacstewart.com
+	email = hi@zacstewart.com
 	signingkey = 7AEDBFFA
 [core]
 	editor = $EDITOR
