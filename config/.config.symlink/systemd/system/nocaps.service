@@ -1,0 +1,7 @@
+[Service]
+Type=oneshot
+ExecStart=/home/zac/.bin/nocaps.sh
+User=zac
+Group=zac
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/zac/.Xauthority
