@@ -26,3 +26,9 @@ sudo spctl --master-disable
 defaults write com.apple.loginwindow TALLogoutSavesState -bool false
 defaults write com.apple.loginwindow LoginwindowLaunchesRelaunchApps -bool false
 defaults write -g ApplePersistence -bool no
+
+
+# Avoid creating .DS_Store on USB drives and network drives
+
+defaults write com.apple.desktopservices DSDontWriteUSBStores -bool TRUE
+defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool TRUE
