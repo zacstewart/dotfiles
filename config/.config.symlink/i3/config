@@ -16,13 +16,23 @@ font pango:monospace 8
 # https://wiki.archlinux.org/index.php/XDG_Autostart
 exec --no-startup-id dex --autostart --environment i3
 
+# Start a polkit authentication agent
+exec_always --no-startup-id /usr/lib/polkit-kde-authentication-agent-1
+
 # The combination of xss-lock, nm-applet and pactl is a popular choice, so
 # they are included here as an example. Modify as you see fit.
 
 # xss-lock grabs a logind suspend inhibit lock and will use i3lock to lock the
-# screen before suspend. Use loginctl lock-session to lock your screen.
-exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock --nofork --color 7FDBFF
-exec --no-startup-id xautolock -time 1 -notify 30 -notifier "loginctl lock-session" -time 60 -locker "systemctl suspend" -detectsleep
+# screen before suspend. Use `loginctl lock-session` to lock your screen.
+# exec_always --no-startup-id xss-lock --transfer-sleep-lock -- xscreensaver-command -lock
+# xautolock will monitors user activity and lock the session after X minutes of
+# inactivity. Thereafter it will start another timer (killer) which is
+# configured to suspend the system after continued inactivity. -detectsleep
+# prevents it from seeing 'X minutes of inactivity' immediately after waking
+# from suspend. We use xss-lock to lock upon suspend, so we don't want to
+# double lock, once before sleep and once right after wake.
+# exec_always --no-startup-id xautolock -detectsleep -time 5 -locker "loginctl lock-session" -killtime 60 -killer "systemctl suspend" -corners "-000"
+exec_always --no-startup-id xscreensaver --no-splash
 
 # Prevent sleeping the screens (I let the computer suspend)
 exec --no-startup-id xset s off -dpms
@@ -37,18 +47,20 @@ exec --no-startup-id dunst
 # KDE Connect tray icon for laptop-to-phone transfers
 exec --no-startup-id kdeconnect-indicator
 
-exec --no-startup-id tailscale-systray
+# TODO: why are two tailscale-systrays starting
+# exec --no-startup-id tailscale-systray
 
+exec_always --no-startup-id snixembed
 exec_always --no-startup-id ~/.config/polybar/launch.sh
 
 # Use pactl to adjust volume in PulseAudio.
-set $refresh_i3status killall -SIGUSR1 i3status
-bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +6.25% && $refresh_i3status
-bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -6.25% && $refresh_i3status
-bindsym XF86AudioMute exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle && $refresh_i3status
-bindsym XF86AudioMicMute exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle && $refresh_i3status
+bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +6.25%
+bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -6.25%
+bindsym XF86AudioMute exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym XF86AudioMicMute exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle
 bindsym XF86MonBrightnessUp exec --no-startup-id xbacklight -inc 10
 bindsym XF86MonBrightnessDown exec --no-startup-id xbacklight -dec 10
+# These rely on the playerctld daemon to know which player is currently playing
 bindsym XF86AudioPlay exec --no-startup-id playerctl play-pause
 bindsym XF86AudioNext exec --no-startup-id playerctl next
 bindsym XF86AudioPrev exec --no-startup-id playerctl previous
@@ -58,7 +70,7 @@ floating_modifier $mod
 
 # move tiling windows via drag & drop by left-clicking into the title bar,
 # or left-clicking anywhere into the window while holding the floating modifier.
-tiling_drag modifier titlebar
+# tiling_drag modifier titlebar
 
 # start a terminal
 bindsym $mod+Return exec --no-startup-id alacritty
@@ -83,23 +95,11 @@ bindsym $mod+k focus down
 bindsym $mod+l focus up
 bindsym $mod+semicolon focus right
 
-# alternatively, you can use the cursor keys:
-bindsym $mod+Left focus left
-bindsym $mod+Down focus down
-bindsym $mod+Up focus up
-bindsym $mod+Right focus right
-
 # move focused window
 bindsym $mod+Shift+j move left
 bindsym $mod+Shift+k move down
 bindsym $mod+Shift+l move up
 bindsym $mod+Shift+semicolon move right
-
-# alternatively, you can use the cursor keys:
-bindsym $mod+Shift+Left move left
-bindsym $mod+Shift+Down move down
-bindsym $mod+Shift+Up move up
-bindsym $mod+Shift+Right move right
 
 # split in horizontal orientation
 bindsym $mod+h split h
@@ -165,8 +165,11 @@ bindsym $mod+Shift+9 move container to workspace number $ws9
 bindsym $mod+Shift+0 move container to workspace number $ws10
 
 # Move workspaces between monitors
-bindsym $mod+Shift+greater move workspace to output right
-bindsym $mod+Shift+less move workspace to output left
+bindsym $mod+Shift+Left move workspace to output left
+bindsym $mod+Shift+Right move workspace to output right
+bindsym $mod+Shift+Up move workspace to output up
+bindsym $mod+Shift+Down move workspace to output down
+
 
 # reload the configuration file
 bindsym $mod+Shift+c reload
@@ -180,6 +183,10 @@ bindsym $mod+Shift+Ctrl+l exec "loginctl lock-session"
 bindsym $mod+Shift+Ctrl+s exec "systemctl suspend"
 # autorander change screens
 bindsym $mod+Shift+Ctrl+a exec "autorandr --change"
+# Framework laptop display button hard-coded to Super+p
+bindsym Mod4+p exec --no-startup-id "toggle_display"
+
+bindsym Print exec --no-startup-id flameshot gui
 
 # resize window (you can also use the mouse for that)
 mode "resize" {
@@ -208,19 +215,49 @@ mode "resize" {
 
 bindsym $mod+r mode "resize"
 
-# Start i3bar to display a workspace bar (plus the system information i3status
-# finds out, if available)
-# bar {
-        # status_command i3status
-# }
-
 # Applications and Workspaces
-for_window [class="SpeedCrunch"] floating enable
-for_window [class="Discord"] floating disable
-for_window [class="LocalSend"] floating enable
-## Communication
+
+# Configure the behavior and workspace assignment for various applications. To
+# get the `class` prop of a window, start the application, run
+#
+#     xprop WM_CLASS
+#
+# and click on the window in question The first value is the instance name The
+# second value is the class
+
+## Workspace 1: Browser, general
+## Workspace 2: Terminals, coding
+## Workspace 3: Creative, non-coding (writing, etc), sometimes videos
+## Workspace 4: Communication
 assign [class="Discord"] $ws4
 assign [class="Slack"] $ws4
-## Audio, Video, Entertainment
-# TODO Thunderbird
+assign [class="thunderbird"] $ws4
+assign [class="vivaldi-stable"] $ws4
+## Workspace 5: Music
 assign [class="Spotify"] $ws5
+## Workspace 6: Photography
+assign [class="Rawtherapee"] $ws6
+assign [class="digikam"] $ws6
+
+for_window [class="SpeedCrunch"] floating enable
+for_window [class="Discord"] floating disable
+for_window [class="Localsend"] floating enable
+# for_window [class="Vivaldi-stable" title="^(?!LINE).*"] floating enable
+# for_window [class="Vivaldi-stable"] floating enable
+# Fix zoom weirdo floating windows
+assign [class="(.*join\?action\=join.*|.*zoom.*)"] $ws4
+# Don't let Zoom steal focus
+no_focus [class="(.*join\?action\=join.*|.*zoom.*)"]
+no_focus [title="^zoom\s?$"]
+no_focus [title="^join\?action=join.*$"]
+for_window [class="(.*join\?action\=join.*|.*zoom.*)"] floating enable
+# This one also affects little notification popovers
+for_window [class="(.*join\?action\=join.*|.*zoom.*)" title="Zoom Workplace"] floating enable
+for_window [class="(.*join\?action\=join.*|.*zoom.*)" title="Zoom Workplace - Free account"] floating disable
+for_window [class="(.*join\?action\=join.*|.*zoom.*)" title="Zoom Workplace - Licensed account"] floating disable
+for_window [class="(.*join\?action\=join.*|.*zoom.*)" title="Meeting"] floating disable
+
+# These may be obsolete
+# for_window [class="(.*join\?action\=join.*|.*zoom.*)" title="Zoom - Licensed Account"] floating disable
+# for_window [class="(.*join\?action\=join.*|.*zoom.*)" title="Zoom Meeting"] floating disable
+# for_window [class="(.*join\?action\=join.*|.*zoom.*)" title="Zoom Webinar"] floating disable
