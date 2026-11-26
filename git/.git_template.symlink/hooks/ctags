@@ -25,6 +25,7 @@ then
   ctags \
     --tag-relative \
     --exclude=.git \
+    --exclude=.mypy_cache \
     --exclude=tmp \
     --languages=-sql \
     --recurse \
