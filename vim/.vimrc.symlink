@@ -194,6 +194,32 @@ if filereadable(s:vimrc_local)
   execute "source " . s:vimrc_local
 endif
 
+"
+" Splits
+"
+
+function! ResizeTo50Percent()
+  let total = &columns
+  let target = total / 2
+  execute 'vertical resize ' . target
+  let num_others = winnr('$') - 1
+  if num_others > 0
+    let each_other = (total - target) / num_others
+    let current_win = winnr()
+    let i = 1
+    while i <= winnr('$')
+      if i != current_win
+        call win_gotoid(i)
+        execute 'vertical resize ' . each_other
+      endif
+      let i += 1
+    endwhile
+    execute current_win . 'wincmd w'
+  endif
+endfunction
+
+nnoremap <C-w>z :call ResizeTo50Percent()<CR>
+
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 " Plugin Configuration                                                         "
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
