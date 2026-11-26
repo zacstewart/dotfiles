@@ -252,6 +252,13 @@ let g:NERDSpaceDelims = 1
 " Align line-wise comment delimiters flush left instead of following code indentation
 let g:NERDDefaultAlign = 'left'
 
+" Easy toggling comments. Let's see which combo I use most frequently and then
+" delete the other
+nmap <C-j> <plug>NERDCommenterToggle
+vmap <C-j> <plug>NERDCommenterToggle
+nmap <C-_> <plug>NERDCommenterToggle
+vmap <C-_> <plug>NERDCommenterToggle
+
 " Turn on all Python syntax highlighting options, turn off Python 2 though
 let g:python_highlight_all = 1
 let g:python_version_2 = 0
