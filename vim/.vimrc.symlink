@@ -268,4 +268,9 @@ let g:python_indent = {}
 let g:python_indent.open_paren = 'shiftwidth()'
 
 " DEPRECATED
-let g:pyindent_open_paren = shiftwidth()
+let g:pyindent_open_paren='shiftwidth()'
+
+let g:ale_lint_on_text_changed = 'never'  " Disables linting while typing
+let g:ale_lint_on_save = 1                " Enables linting on save
+let g:ale_lint_on_enter = 0               " No lint on file open
+let g:ale_lint_on_insert_leave = 0        " No lint when leaving insert mode
